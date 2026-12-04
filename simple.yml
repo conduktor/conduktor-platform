@@ -15,7 +15,7 @@ services:
       timeout: 5s
       retries: 5
   conduktor-console:
-    image: conduktor/conduktor-console:1.49.0
+    image: conduktor/conduktor-console:1.49.1
     ports:
       - "8080:8080"
     volumes:
@@ -38,7 +38,7 @@ services:
       postgresql:
         condition: service_healthy
   conduktor-monitoring:
-    image: conduktor/conduktor-console-cortex:1.49.0
+    image: conduktor/conduktor-console-cortex:1.49.1
     environment:
       CDK_CONSOLE-URL: "http://conduktor-console:8080"
 volumes:
