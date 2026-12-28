@@ -31,7 +31,7 @@ Conduktor supports all Kafka providers (Apache Kafka, MSK, Confluent, Aiven, Red
 
 You have two options for getting started:
 
-1. Quick-Start: Preconfigured with embedded Redpanda + Datagen
+1. Quick Start with Redpanda, Schema Registry and the open-source [Kafka Data Generator](https://github.com/conduktor/kafka-data-generator)
 ```` shell
 # Start Conduktor in seconds, powered with Redpanda
 curl -L https://releases.conduktor.io/quick-start -o docker-compose.yml && docker compose up
@@ -44,6 +44,23 @@ curl -L https://releases.conduktor.io/console -o docker-compose.yml && docker co
 ````
 
 Once started, you can access the console at **http://localhost:8080**
+
+## Inspect a payment retry
+
+In Quick Start, open `local-kafka` → `payments.transactions` in Console. Filter by the key of a declined payment. The next attempt has the same `order_id` and a different status.
+
+Run `docker compose pause payment-support` and watch lag grow for the `payment-support` consumer group. Run `docker compose unpause payment-support` to let it catch up.
+
+### Compare the same record through Gateway
+
+With a license that includes Gateway masking, export `CONDUKTOR_LICENSE` in your shell. From the directory containing the Quick Start `docker-compose.yml`, run
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/conduktor/conduktor-platform/main/quick-start.gateway.yml -o quick-start.gateway.yml
+docker compose -f docker-compose.yml -f quick-start.gateway.yml up -d --wait
+```
+
+Compare the same partition and offset in `local-kafka` and `cdk-gateway`. The support consumer reads through Gateway and sees a masked `email`. The original Avro record stays intact on the broker.
 
 ## Conduktor Agents
 

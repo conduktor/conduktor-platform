@@ -1,5 +1,5 @@
 # This docker-compose is only to get started with Conduktor.
-# It is starting Conduktor, a Redpanda cluster (Kafka), and a fake app to generate traffic.
+# It starts Console, Redpanda with Schema Registry, and a Kafka payments workload.
 
 # Go to http://localhost:8080 when started
 
@@ -129,18 +129,43 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-  # As this is a get started, we want to bring some life to the cluster to demonstrate the value of Conduktor.
-  # This is totally optional and only used for this purpose. Do not use it in production.
+  # Follow a retry by order_id in payments.transactions.
+  # https://github.com/conduktor/kafka-data-generator
   conduktor-data-generator:
-    image: conduktor/conduktor-data-generator:0.10.0
+    image: &datagen conduktor/kafka-data-generator:0.2.0
+    command: ["run", "--repeat"]
     container_name: conduktor-data-generator
     environment:
       KAFKA_BOOTSTRAP_SERVERS: redpanda-0:9092
       KAFKA_SCHEMA_REGISTRY_URL: http://redpanda-0:8081
-    restart: on-failure
+      KAFKA_TOPIC_MODE: demo
+    restart: on-failure:3
     depends_on:
       redpanda-0:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/datagen", "check"]
+      start_period: 15s
+      start_interval: 2s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Pause this consumer to see lag build up in Console.
+  payment-support:
+    image: *datagen
+    command: ["consume", "--follow"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: redpanda-0:9092
+      KAFKA_SCHEMA_REGISTRY_URL: http://redpanda-0:8081
+      KAFKA_GROUP_ID: payment-support
+    restart: on-failure:3
+    depends_on:
+      conduktor-data-generator:
+        condition: service_healthy
+    logging:
+      options: {max-size: "1m", max-file: "2"}
+
 volumes:
   pg_data: {}
   pg_data_sql: {}
