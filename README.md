@@ -45,22 +45,13 @@ curl -L https://releases.conduktor.io/console -o docker-compose.yml && docker co
 
 Once started, you can access the console at **http://localhost:8080**
 
-## Inspect a payment retry
+## Trace one order across three topics
 
-In Quick Start, open `local-kafka` → `payments.transactions` in Console. Filter by the key of a declined payment. The next attempt has the same `order_id` and a different status.
+In Console, open `local-kafka` → `payments.transactions`. Copy the Kafka key of a `DECLINED` payment and filter by that key. The next attempt is `APPROVED`. Use the same key in `orders.created` and `shipments.dispatched` to find the original order and its single shipment.
 
-Run `docker compose pause payment-support` and watch lag grow for the `payment-support` consumer group. Run `docker compose unpause payment-support` to let it catch up.
+One producer writes all three topics. The `checkout-consumer` service runs the same image in read mode. Run `docker compose pause checkout-consumer` to watch lag grow in Console, then `docker compose unpause checkout-consumer` to let the group catch up.
 
-### Compare the same record through Gateway
-
-With a license that includes Gateway masking, export `CONDUKTOR_LICENSE` in your shell. From the directory containing the Quick Start `docker-compose.yml`, run
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/conduktor/conduktor-platform/main/quick-start.gateway.yml -o quick-start.gateway.yml
-docker compose -f docker-compose.yml -f quick-start.gateway.yml up -d --wait
-```
-
-Compare the same partition and offset in `local-kafka` and `cdk-gateway`. The support consumer reads through Gateway and sees a masked `email`. The original Avro record stays intact on the broker.
+Gateway has a [separate quick start](https://www.conduktor.io/gateway/community-edition). It requires a Community Edition license key.
 
 ## Conduktor Agents
 

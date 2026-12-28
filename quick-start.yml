@@ -1,5 +1,5 @@
 # This docker-compose is only to get started with Conduktor.
-# It starts Console, Redpanda with Schema Registry, and a Kafka payments workload.
+# It starts Console, Redpanda with Schema Registry, and a Kafka checkout workload.
 
 # Go to http://localhost:8080 when started
 
@@ -129,11 +129,11 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-  # Follow a retry by order_id in payments.transactions.
+  # One producer sends orders, payment attempts and shipments with the same order_id.
   # https://github.com/conduktor/kafka-data-generator
   conduktor-data-generator:
-    image: &datagen conduktor/kafka-data-generator:0.2.0
-    command: ["run", "--repeat"]
+    image: &datagen conduktor/kafka-data-generator:0.3.0
+    command: ["run", "checkout", "--repeat"]
     container_name: conduktor-data-generator
     environment:
       KAFKA_BOOTSTRAP_SERVERS: redpanda-0:9092
@@ -144,21 +144,22 @@ services:
       redpanda-0:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "/datagen", "check"]
+      test: ["CMD", "/datagen", "check", "checkout"]
       start_period: 15s
       start_interval: 2s
       interval: 30s
       timeout: 5s
       retries: 3
 
-  # Pause this consumer to see lag build up in Console.
-  payment-support:
+  # Same binary, consumer only. Pause it to watch lag grow while production continues.
+  checkout-consumer:
     image: *datagen
-    command: ["consume", "--follow"]
+    command: ["consume", "checkout", "--follow"]
+    attach: false
     environment:
       KAFKA_BOOTSTRAP_SERVERS: redpanda-0:9092
       KAFKA_SCHEMA_REGISTRY_URL: http://redpanda-0:8081
-      KAFKA_GROUP_ID: payment-support
+      KAFKA_GROUP_ID: checkout-consumer
     restart: on-failure:3
     depends_on:
       conduktor-data-generator:
