@@ -1,5 +1,5 @@
 # This docker-compose is only to get started with Conduktor.
-# It is starting Conduktor, a Redpanda cluster (Kafka), and a fake app to generate traffic.
+# It starts Console, Redpanda with Schema Registry, and a Kafka checkout workload.
 
 # Go to http://localhost:8080 when started
 
@@ -129,18 +129,21 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-  # As this is a get started, we want to bring some life to the cluster to demonstrate the value of Conduktor.
-  # This is totally optional and only used for this purpose. Do not use it in production.
+  # One producer sends orders, payment attempts and shipments with the same order_id.
+  # https://github.com/conduktor/kafka-data-generator
   conduktor-data-generator:
-    image: conduktor/conduktor-data-generator:0.10.0
+    image: conduktor/kafka-data-generator:0.4.0
+    command: ["run", "checkout", "--repeat"]
     container_name: conduktor-data-generator
     environment:
       KAFKA_BOOTSTRAP_SERVERS: redpanda-0:9092
       KAFKA_SCHEMA_REGISTRY_URL: http://redpanda-0:8081
-    restart: on-failure
+      KAFKA_TOPIC_MODE: demo
+    restart: on-failure:3
     depends_on:
       redpanda-0:
         condition: service_healthy
+
 volumes:
   pg_data: {}
   pg_data_sql: {}

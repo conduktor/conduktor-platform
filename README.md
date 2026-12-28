@@ -31,7 +31,7 @@ Conduktor supports all Kafka providers (Apache Kafka, MSK, Confluent, Aiven, Red
 
 You have two options for getting started:
 
-1. Quick-Start: Preconfigured with embedded Redpanda + Datagen
+1. Quick Start with Redpanda, Schema Registry and the open-source [Kafka Data Generator](https://github.com/conduktor/kafka-data-generator)
 ```` shell
 # Start Conduktor in seconds, powered with Redpanda
 curl -L https://releases.conduktor.io/quick-start -o docker-compose.yml && docker compose up
@@ -44,6 +44,12 @@ curl -L https://releases.conduktor.io/console -o docker-compose.yml && docker co
 ````
 
 Once started, you can access the console at **http://localhost:8080**
+
+## Trace one order across three topics
+
+In Console, open `local-kafka` → `payments.transactions`. Copy the Kafka key of a `DECLINED` payment and filter by that key. The next attempt is `APPROVED`. Use the same key in `orders.created` and `shipments.dispatched` to find the original order and its single shipment.
+
+Gateway has a [separate quick start](https://www.conduktor.io/gateway/community-edition). It requires a Community Edition license key.
 
 ## Conduktor Agents
 
