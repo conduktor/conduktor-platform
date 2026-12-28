@@ -49,8 +49,6 @@ Once started, you can access the console at **http://localhost:8080**
 
 In Console, open `local-kafka` → `payments.transactions`. Copy the Kafka key of a `DECLINED` payment and filter by that key. The next attempt is `APPROVED`. Use the same key in `orders.created` and `shipments.dispatched` to find the original order and its single shipment.
 
-One producer writes all three topics. The `checkout-consumer` service runs the same image in read mode. Run `docker compose pause checkout-consumer` to watch lag grow in Console, then `docker compose unpause checkout-consumer` to let the group catch up.
-
 Gateway has a [separate quick start](https://www.conduktor.io/gateway/community-edition). It requires a Community Edition license key.
 
 ## Conduktor Agents

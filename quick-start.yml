@@ -132,7 +132,7 @@ services:
   # One producer sends orders, payment attempts and shipments with the same order_id.
   # https://github.com/conduktor/kafka-data-generator
   conduktor-data-generator:
-    image: &datagen conduktor/kafka-data-generator:0.3.0
+    image: conduktor/kafka-data-generator:0.4.0
     command: ["run", "checkout", "--repeat"]
     container_name: conduktor-data-generator
     environment:
@@ -143,29 +143,6 @@ services:
     depends_on:
       redpanda-0:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "/datagen", "check", "checkout"]
-      start_period: 15s
-      start_interval: 2s
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
-  # Same binary, consumer only. Pause it to watch lag grow while production continues.
-  checkout-consumer:
-    image: *datagen
-    command: ["consume", "checkout", "--follow"]
-    attach: false
-    environment:
-      KAFKA_BOOTSTRAP_SERVERS: redpanda-0:9092
-      KAFKA_SCHEMA_REGISTRY_URL: http://redpanda-0:8081
-      KAFKA_GROUP_ID: checkout-consumer
-    restart: on-failure:3
-    depends_on:
-      conduktor-data-generator:
-        condition: service_healthy
-    logging:
-      options: {max-size: "1m", max-file: "2"}
 
 volumes:
   pg_data: {}
