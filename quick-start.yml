@@ -111,20 +111,21 @@ services:
       - --rpc-addr redpanda-0:33145
       - --advertise-rpc-addr redpanda-0:33145
       - --smp 1
-      - --memory 1G
+      - --memory 512M
       - --mode dev-container
       - --default-log-level=info
-    image: docker.redpanda.com/redpandadata/redpanda:v24.1.6
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.2
     container_name: redpanda-0
     volumes:
-      - redpanda-0:/var/lib/redpanda/data
+      # Redpanda cannot upgrade a 24.1 data directory directly to 26.3. Keep the old volume intact.
+      - redpanda-26-3:/var/lib/redpanda/data
     ports:
       - 18081:18081
       - 18082:18082
       - 19092:19092
       - 19644:9644
     healthcheck:
-      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      test: ["CMD-SHELL", "rpk cluster health | grep -Eq 'Healthy:.+true' && rpk registry subject list >/dev/null"]
       interval: 15s
       timeout: 3s
       retries: 5
@@ -145,4 +146,4 @@ volumes:
   pg_data: {}
   pg_data_sql: {}
   conduktor_data: {}
-  redpanda-0: {}
+  redpanda-26-3: {}
