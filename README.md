@@ -15,79 +15,95 @@
     ·
     <a href="https://conduktor.io/"><img src="https://img.shields.io/badge/Website-conduktor.io-192A4E?color=BCFE68" alt="Scale Data Streaming With Security and Control"></a>
     ·
-    <a href="https://twitter.com/getconduktor"><img alt="X (formerly Twitter) Follow" src="https://img.shields.io/twitter/follow/getconduktor?color=BCFE68"></a>
+    <a href="https://x.com/getconduktor"><img alt="Follow @getconduktor on X" src="https://img.shields.io/twitter/follow/getconduktor?color=BCFE68"></a>
     ·
-    <a href="https://conduktor.io/slack"><img src="https://img.shields.io/badge/Slack-Join%20Community-BCFE68?logo=slack" alt="Slack"></a>
+    <a href="https://www.conduktor.io/slack"><img src="https://img.shields.io/badge/Slack-Join%20Community-BCFE68?logo=slack" alt="Slack"></a>
 </p>
 
-We take the complexity out of Kafka. Console gives you visibility into your Kafka ecosystem and concentrates all of the Kafka APIs into a single interface. Troubleshoot and debug Kafka, drill-down into topic data, and continuously monitor your streaming applications. 
+**Turn the Kafka clusters you already run into a self-service platform for developers and AI agents.**
 
-Conduktor supports all Kafka providers (Apache Kafka, MSK, Confluent, Aiven, Redpanda, Strimzi etc.)
+Application teams can discover event streams across clusters, get access directly from the teams that publish them, and troubleshoot their own applications in production.
 
-![image](https://repository-images.githubusercontent.com/530997875/bd058e18-34c8-434d-a844-92303767167d)
+Platform engineers define [ownership and policies as code](https://docs.conduktor.io/guide/use-cases/self-service). Teams can create their own topics, manage their schemas and decide which applications can consume their events.
 
+Work from your browser, automate changes through Git, or connect AI agents through [MCP](https://docs.conduktor.io/guide/conduktor-in-production/automate/mcp) with their own identities and permissions.
 
-# 👩‍💻 Get Started
+Self-hosted. Works with Apache Kafka, Confluent Cloud, Amazon MSK, Redpanda and other Kafka-compatible platforms.
 
-You have two options for getting started:
+![Conduktor Console showing records in orders.created alongside suggested questions and agent tasks in Ask Conduktor](https://www.conduktor.io/assets/images/releases/december-2026-ask-console.webp)
 
-1. Quick Start with Redpanda, Schema Registry and the open-source [Kafka Data Generator](https://github.com/conduktor/kafka-data-generator)
-```` shell
-# Start Conduktor in seconds, powered with Redpanda
-curl -L https://releases.conduktor.io/quick-start -o docker-compose.yml && docker compose up
-````
+## Get started
 
-2. Console Only: Start Conduktor and connect your own Kafka
-```` shell
-# Start Conduktor and connect it to your own Kafka
-curl -L https://releases.conduktor.io/console -o docker-compose.yml && docker compose up
-````
+Run Console locally with live Kafka traffic, evolving Avro schemas and a consumer group that falls behind and catches up. No existing Kafka cluster required.
 
-Once started, you can access the console at **http://localhost:8080**
+Choose one configuration and run its commands in an empty directory with Docker Compose installed. Open [http://localhost:8080](http://localhost:8080) once Console starts.
 
-## Trace one order across three topics
+### Start with a local Kafka cluster
 
-In Console, open `local-kafka` → `payments.transactions`. Copy the Kafka key of a `DECLINED` payment and filter by that key. The next attempt is `APPROVED`. Use the same key in `orders.created` and `shipments.dispatched` to find the original order and its single shipment.
+The [Quick Start](quick-start.yml) includes Console, Redpanda, Schema Registry and [Kafka Workload Simulator](https://github.com/conduktor/kafka-workload-simulator). Console connects to `local-kafka` automatically.
 
-Gateway has a [separate quick start](https://www.conduktor.io/gateway/community-edition). It requires a Community Edition license key.
+```sh
+curl -fsSL https://releases.conduktor.io/quick-start -o docker-compose.yml &&
+  docker compose up -d --wait
+```
+
+For clients running on your host, use `localhost:19092` for Kafka and `http://localhost:18081` for Schema Registry.
+
+### Connect your own Kafka cluster
+
+The [Console-only configuration](simple.yml) starts Console, PostgreSQL and monitoring. To switch from the Quick Start, run `docker compose down` in its directory to free port 8080. Use a separate directory for this configuration.
+
+```sh
+curl -fsSL https://releases.conduktor.io/console -o docker-compose.yml &&
+  docker compose up -d --wait
+```
+
+In Console, open **Settings** → **Clusters** → **Add cluster**. Use broker addresses reachable from the Console container. See [Kafka cluster configuration](https://docs.conduktor.io/guide/conduktor-in-production/admin/configure-clusters) for authentication and Schema Registry settings.
 
 ## Ask and Conduktor Agents
 
-You can explore Kafka without an API key. Open **Ask** to see the [model setup instructions](images/ask-setup.png).
+[Ask Conduktor](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/ask) answers questions about the cluster or topic you have open. [Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure) run tasks in the background. Both use the same model connection.
 
-To use Ask and [Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure), set `ANTHROPIC_API_KEY` in a local `.env` file or export it in your shell. Run Compose again to pick up the key.
+Console starts without an API key. To use Anthropic, set `ANTHROPIC_API_KEY` in your shell or in a `.env` file next to `docker-compose.yml`, then run `docker compose up -d --wait`.
+
+![Ask Conduktor identifies two Kafka consumer groups with lag and shows which one is catching up](https://docs.conduktor.io/images/ask-panel-answer.png)
+
+## Manage the installation
 
 ```sh
-export ANTHROPIC_API_KEY=sk-ant-...
-docker compose up -d
+docker compose ps                         # Check service status
+docker compose logs -f conduktor-console  # Follow Console logs
+docker compose down                       # Stop the stack and keep your data
 ```
 
-If Ask shows [Check the model connection](images/ask-invalid-key.png), verify the key and check that Console can reach `https://api.anthropic.com`.
+To delete local data and Console settings, run `docker compose down -v`.
 
-To disable Ask, set `CDK_INTERACTIVEAGENTS_ENABLED` to `false`. To disable agents too, set `CDK_ENABLE_AGENTS` to `false`.
+For production, see [deployment options](https://docs.conduktor.io/guide/conduktor-in-production), [Helm charts](https://github.com/conduktor/conduktor-public-charts), [SSO](https://docs.conduktor.io/guide/conduktor-in-production/admin/user-access/configure-sso) and [environment variables](https://docs.conduktor.io/guide/conduktor-in-production/deploy-artifacts/deploy-console/environment-variables).
 
-See our [docs](https://docs.conduktor.io/) for more information on
- - [Configuring your Kafka cluster](https://docs.conduktor.io/platform/installation/get-started/docker/#step-3-configure-your-existing-kafka-cluster)
- - [User authentication (SSO, LDAP)](https://docs.conduktor.io/platform/category/user-authentication/)
- - [Environment variables](https://docs.conduktor.io/platform/configuration/env-variables/) 
- - [Deployment methods](https://docs.conduktor.io/platform/category/get-started/)
- - [Setting up Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure)
+## Conduktor Gateway
 
-# 🆘 Looking for help?
+[Conduktor Gateway](https://www.conduktor.io/gateway) is a Kafka proxy that sits between your clients and brokers. Point `bootstrap.servers` at Gateway to apply rules to Kafka traffic without changing application code.
 
-* [Console Changelog](https://www.conduktor.io/changelog)
-* [Console Documentation](https://docs.conduktor.io/)
-* Contact us for anything else: support@conduktor.io
+- [Virtual clusters](https://docs.conduktor.io/guide/conduktor-concepts/virtual-clusters) isolate each team's topics and consumer groups on shared brokers.
+- [Interceptors](https://docs.conduktor.io/guide/conduktor-concepts/interceptors) can reject invalid records before Kafka stores them or [mask sensitive fields](https://docs.conduktor.io/guide/use-cases/kafka-encryption#masking) as consumers read them.
+- [Topic views](https://github.com/conduktor/gateway-topic-views-demo) use SQL to filter records and select fields at read time without storing a second copy of the data.
 
-# Going further
+The [Gateway quick start](https://github.com/conduktor/gateway-community-quickstart) shows how clients can reach private Kafka brokers across networks. To run Console and Gateway together, use the [full stack](full-stack/README.md) with Kafka, Schema Registry Proxy and Keycloak.
 
-For deeper exploration, take a look at these curated lists:
-- Kafka Connect connectors: https://github.com/conduktor/awesome-kafka-connect
-- Apache Kafka resources, tools, libraries, and applications: https://github.com/conduktor/awesome-kafka
+## Developer tools and examples
 
-# Get Involved
+- Manage Kafka resources with the [Conduktor CLI](https://github.com/conduktor/ctl) or [Terraform provider](https://github.com/conduktor/terraform-provider-conduktor). Edit manifests in [VS Code or Zed](https://github.com/conduktor/conduktor-language-tools).
+- Try the [self-service quick start](https://github.com/conduktor/self-service-getting-started) or use the [GitOps template](https://github.com/conduktor/self-service-template) to manage topic ownership and policies in Git.
+- Query Console from your coding assistant with [Kafka MCP](https://github.com/conduktor/kafka-mcp). Install [Conduktor Agent Skills](https://github.com/conduktor/skills) for deployment and configuration.
+- Run a single broker or a three-broker cluster locally with [Kafka Stack for Docker Compose](https://github.com/conduktor/kafka-stack-docker-compose).
+- Build traffic profiles with [Kafka Data Generator](https://github.com/conduktor/kafka-data-generator) or run producers and consumer groups together with [Kafka Workload Simulator](https://github.com/conduktor/kafka-workload-simulator).
 
-* Follow <a href="https://twitter.com/getconduktor">@getconduktor on Twitter</a>
-* Read the Conduktor <a href="https://www.conduktor.io/blog">blog</a>
-* Looking for a job? <a href="https://www.conduktor.io/careers">careers</a>
-* Learning Apache Kafka? We have a whole <a href="https://www.conduktor.io/kafka">learning website</a> dedicated for you!
+## Get involved
+
+Join the [Conduktor community on Slack](https://www.conduktor.io/slack) or [report an issue with these Compose files](https://github.com/conduktor/conduktor-platform/issues).
+
+- Read the [Conduktor blog](https://www.conduktor.io/blog) ([RSS](https://www.conduktor.io/blog/feed.xml)) or follow the [Apache Kafka course](https://www.conduktor.io/kafka).
+- Suggest a library or tool for [Awesome Kafka](https://github.com/conduktor/awesome-kafka) or a connector for [Awesome Kafka Connect](https://github.com/conduktor/awesome-kafka-connect).
+- Follow Conduktor on [GitHub](https://github.com/conduktor), [LinkedIn](https://www.linkedin.com/company/conduktor/), [YouTube](https://www.youtube.com/channel/UCTr4J1unmW5QKJ14M6aPYdQ) and [X](https://x.com/getconduktor).
+
+[Documentation](https://docs.conduktor.io/guide/get-started) · [Release notes](https://www.conduktor.io/product-releases) · [Support](mailto:support@conduktor.io) · [Careers](https://www.conduktor.io/careers)

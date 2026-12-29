@@ -1,5 +1,5 @@
 # This docker-compose is only to get started with Conduktor.
-# It starts Console, Redpanda with Schema Registry, and a Kafka checkout workload.
+# It starts Console, Redpanda with Schema Registry, and Kafka Workload Simulator.
 
 # Go to http://localhost:8080 when started
 
@@ -137,12 +137,12 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-  # One producer sends orders, payment attempts and shipments with the same order_id.
-  # https://github.com/conduktor/kafka-data-generator
+  # Keep the service key so Compose replaces the previous producer on upgrade.
+  # https://github.com/conduktor/kafka-workload-simulator
   conduktor-data-generator:
-    image: conduktor/kafka-data-generator:0.4.0
-    command: ["run", "checkout", "--repeat"]
-    container_name: conduktor-data-generator
+    image: conduktor/kafka-workload-simulator:0.1.0
+    container_name: kafka-workload-simulator
+    command: ["run", "demo"]
     environment:
       KAFKA_BOOTSTRAP_SERVERS: redpanda-0:9092
       KAFKA_SCHEMA_REGISTRY_URL: http://redpanda-0:8081
