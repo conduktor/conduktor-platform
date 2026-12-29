@@ -1,10 +1,6 @@
-<a name="readme-top" id="readme-top"></a>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/conduktor/conduktor.io-public/main/logo/transparent.png" width="256px" />
-</p>
 <h1 align="center">
-    <strong>Conduktor Console</strong>
+  <a name="readme-top" id="readme-top"><img src="https://www.conduktor.io/icon.svg" width="24" height="24" alt="" /></a>
+  Conduktor Console
 </h1>
 
 <p align="center">
