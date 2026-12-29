@@ -1,6 +1,5 @@
 <h1 align="center">
-  <a name="readme-top" id="readme-top"></a>
-  <img src="https://www.conduktor.io/icon.svg" width="24" height="24" alt="" />
+  <a name="readme-top" id="readme-top"><img src="https://www.conduktor.io/icon.svg" width="24" height="24" alt="" /></a>
   Conduktor Console
 </h1>
 
