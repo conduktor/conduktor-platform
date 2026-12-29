@@ -140,7 +140,7 @@ services:
   # Keep the service key so Compose replaces the previous producer on upgrade.
   # https://github.com/conduktor/kafka-workload-simulator
   conduktor-data-generator:
-    image: conduktor/kafka-workload-simulator:0.1.0-rc.2
+    image: conduktor/kafka-workload-simulator:0.1.0
     container_name: kafka-workload-simulator
     command: ["run", "demo"]
     environment:
