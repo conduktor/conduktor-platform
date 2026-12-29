@@ -33,13 +33,20 @@ services:
       CDK_MONITORING_ALERT-MANAGER-URL: http://conduktor-monitoring:9009/
       CDK_MONITORING_CALLBACK-URL: http://conduktor-console:8080/monitoring/api/
       CDK_MONITORING_NOTIFICATIONS-CALLBACK-URL: http://localhost:8080
-      # Conduktor Agents (needs an Anthropic API key: export ANTHROPIC_API_KEY or set it in .env)
       CDK_ENABLE_AGENTS: "true"
-      CDK_MODELS_0_ID: "anthropic"
-      CDK_MODELS_0_NAME: "Anthropic"
-      CDK_MODELS_0_APIKEY: "${ANTHROPIC_API_KEY:-change_me}"
-      # Ask, the in-app assistant (Preview). Needs agents enabled and a model connection.
       CDK_INTERACTIVEAGENTS_ENABLED: "true"
+      ANTHROPIC_API_KEY:
+    # Even an empty CDK_MODELS_0_APIKEY creates a connection and hides Ask's setup guide.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -n "$$ANTHROPIC_API_KEY" ]; then
+          export CDK_MODELS_0_ID=anthropic CDK_MODELS_0_NAME=Anthropic
+          export CDK_MODELS_0_APIKEY="$$ANTHROPIC_API_KEY"
+          unset ANTHROPIC_API_KEY
+        fi
+        exec /opt/conduktor/scripts/run.sh
     depends_on:
       redpanda-0:
         condition: service_healthy

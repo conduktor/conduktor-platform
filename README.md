@@ -51,18 +51,20 @@ In Console, open `local-kafka` → `payments.transactions`. Copy the Kafka key o
 
 Gateway has a [separate quick start](https://www.conduktor.io/gateway/community-edition). It requires a Community Edition license key.
 
-## Conduktor Agents
+## Ask and Conduktor Agents
 
-[Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure) are enabled in these compose files. Agents run on an Anthropic model, so set your API key before starting:
+You can explore Kafka without an API key. Open **Ask** to see the [model setup instructions](images/ask-setup.png).
 
-```` shell
+To use Ask and [Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure), set `ANTHROPIC_API_KEY` in a local `.env` file or export it in your shell. Run Compose again to pick up the key.
+
+```sh
 export ANTHROPIC_API_KEY=sk-ant-...
-docker compose up
-````
+docker compose up -d
+```
 
-Without a key, Console starts normally and the **Agentic** view is available, but agent runs fail. Console must be able to reach `https://api.anthropic.com`. To turn agents off, set `CDK_ENABLE_AGENTS` to `"false"`.
+If Ask shows [Check the model connection](images/ask-invalid-key.png), verify the key and check that Console can reach `https://api.anthropic.com`.
 
-Ask, the in-app assistant (Preview), is also enabled and runs on the same model connection. In Console 1.49 only Console administrators can use it. To turn it off, set `CDK_INTERACTIVEAGENTS_ENABLED` to `"false"`.
+To disable Ask, set `CDK_INTERACTIVEAGENTS_ENABLED` to `false`. To disable agents too, set `CDK_ENABLE_AGENTS` to `false`.
 
 See our [docs](https://docs.conduktor.io/) for more information on
  - [Configuring your Kafka cluster](https://docs.conduktor.io/platform/installation/get-started/docker/#step-3-configure-your-existing-kafka-cluster)
