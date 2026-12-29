@@ -15,9 +15,9 @@
     ·
     <a href="https://conduktor.io/"><img src="https://img.shields.io/badge/Website-conduktor.io-192A4E?color=BCFE68" alt="Scale Data Streaming With Security and Control"></a>
     ·
-    <a href="https://twitter.com/getconduktor"><img alt="X (formerly Twitter) Follow" src="https://img.shields.io/twitter/follow/getconduktor?color=BCFE68"></a>
+    <a href="https://x.com/getconduktor"><img alt="Follow @getconduktor on X" src="https://img.shields.io/twitter/follow/getconduktor?color=BCFE68"></a>
     ·
-    <a href="https://conduktor.io/slack"><img src="https://img.shields.io/badge/Slack-Join%20Community-BCFE68?logo=slack" alt="Slack"></a>
+    <a href="https://www.conduktor.io/slack"><img src="https://img.shields.io/badge/Slack-Join%20Community-BCFE68?logo=slack" alt="Slack"></a>
 </p>
 
 **Turn the Kafka clusters you already run into a self-service platform for developers and AI agents.**
@@ -34,9 +34,7 @@ Self-hosted. Works with Apache Kafka, Confluent Cloud, Amazon MSK, Redpanda and 
 
 ## Get started
 
-Run [Console Community Edition](https://docs.conduktor.io/guide/conduktor-in-production/manage-licenses/console-community-edition) locally with live Kafka traffic, evolving Avro schemas and a consumer group that falls behind and catches up. No existing cluster or license key required.
-
-[Topic ownership, self-service policies and access approvals](https://docs.conduktor.io/guide/conduktor-in-production/manage-licenses/console-community-edition#what%E2%80%99s-not-included) require a paid plan.
+Run Console locally with live Kafka traffic, evolving Avro schemas and a consumer group that falls behind and catches up. No existing Kafka cluster required.
 
 Choose one configuration and run its commands in an empty directory with Docker Compose installed. Open [http://localhost:8080](http://localhost:8080) once Console starts.
 
@@ -80,9 +78,32 @@ docker compose down                       # Stop the stack and keep your data
 
 To delete local data and Console settings, run `docker compose down -v`.
 
-## Other deployments
+For production, see [deployment options](https://docs.conduktor.io/guide/conduktor-in-production), [Helm charts](https://github.com/conduktor/conduktor-public-charts), [SSO](https://docs.conduktor.io/guide/conduktor-in-production/admin/user-access/configure-sso) and [environment variables](https://docs.conduktor.io/guide/conduktor-in-production/deploy-artifacts/deploy-console/environment-variables).
 
-- [Full stack](full-stack/README.md) includes Kafka, Gateway, Schema Registry Proxy and Keycloak. It requires a Conduktor license. Gateway also has a [separate quick start](https://www.conduktor.io/gateway/community-edition).
-- For production, see [deployment options](https://docs.conduktor.io/guide/conduktor-in-production), [SSO](https://docs.conduktor.io/guide/conduktor-in-production/admin/user-access/configure-sso) and [environment variables](https://docs.conduktor.io/guide/conduktor-in-production/deploy-artifacts/deploy-console/environment-variables).
+## Conduktor Gateway
 
-[Documentation](https://docs.conduktor.io/guide/get-started) · [Release notes](https://www.conduktor.io/product-releases) · [Support](mailto:support@conduktor.io)
+[Conduktor Gateway](https://www.conduktor.io/gateway) is a Kafka proxy that sits between your clients and brokers. Point `bootstrap.servers` at Gateway to apply rules to Kafka traffic without changing application code.
+
+- [Virtual clusters](https://docs.conduktor.io/guide/conduktor-concepts/virtual-clusters) isolate each team's topics and consumer groups on shared brokers.
+- [Interceptors](https://docs.conduktor.io/guide/conduktor-concepts/interceptors) can reject invalid records before Kafka stores them or [mask sensitive fields](https://docs.conduktor.io/guide/use-cases/kafka-encryption#masking) as consumers read them.
+- [Topic views](https://github.com/conduktor/gateway-topic-views-demo) use SQL to filter records and select fields at read time without storing a second copy of the data.
+
+The [Gateway quick start](https://github.com/conduktor/gateway-community-quickstart) shows how clients can reach private Kafka brokers across networks. To run Console and Gateway together, use the [full stack](full-stack/README.md) with Kafka, Schema Registry Proxy and Keycloak.
+
+## Developer tools and examples
+
+- Manage Kafka resources with the [Conduktor CLI](https://github.com/conduktor/ctl) or [Terraform provider](https://github.com/conduktor/terraform-provider-conduktor). Edit manifests in [VS Code or Zed](https://github.com/conduktor/conduktor-language-tools).
+- Try the [self-service quick start](https://github.com/conduktor/self-service-getting-started) or use the [GitOps template](https://github.com/conduktor/self-service-template) to manage topic ownership and policies in Git.
+- Query Console from your coding assistant with [Kafka MCP](https://github.com/conduktor/kafka-mcp). Install [Conduktor Agent Skills](https://github.com/conduktor/skills) for deployment and configuration.
+- Run a single broker or a three-broker cluster locally with [Kafka Stack for Docker Compose](https://github.com/conduktor/kafka-stack-docker-compose).
+- Build traffic profiles with [Kafka Data Generator](https://github.com/conduktor/kafka-data-generator) or run producers and consumer groups together with [Kafka Workload Simulator](https://github.com/conduktor/kafka-workload-simulator).
+
+## Get involved
+
+Join the [Conduktor community on Slack](https://www.conduktor.io/slack) or [report an issue with these Compose files](https://github.com/conduktor/conduktor-platform/issues).
+
+- Read the [Conduktor blog](https://www.conduktor.io/blog) ([RSS](https://www.conduktor.io/blog/feed.xml)) or follow the [Apache Kafka course](https://www.conduktor.io/kafka).
+- Suggest a library or tool for [Awesome Kafka](https://github.com/conduktor/awesome-kafka) or a connector for [Awesome Kafka Connect](https://github.com/conduktor/awesome-kafka-connect).
+- Follow Conduktor on [GitHub](https://github.com/conduktor), [LinkedIn](https://www.linkedin.com/company/conduktor/), [YouTube](https://www.youtube.com/channel/UCTr4J1unmW5QKJ14M6aPYdQ) and [X](https://x.com/getconduktor).
+
+[Documentation](https://docs.conduktor.io/guide/get-started) · [Release notes](https://www.conduktor.io/product-releases) · [Support](mailto:support@conduktor.io) · [Careers](https://www.conduktor.io/careers)
