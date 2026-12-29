@@ -22,7 +22,7 @@
 
 Conduktor Console is a web interface for Apache Kafka. Use Docker Compose to run it with a local Kafka cluster or connect it to an existing one.
 
-![image](https://repository-images.githubusercontent.com/530997875/bd058e18-34c8-434d-a844-92303767167d)
+![Conduktor Console showing records in orders.created alongside suggested questions and agent tasks in Ask Conduktor](https://www.conduktor.io/assets/images/releases/december-2026-ask-console.webp)
 
 ## Get started
 
@@ -52,7 +52,11 @@ In Console, open **Settings** → **Clusters** → **Add cluster**. Use broker a
 
 ## Ask and Conduktor Agents
 
-Both configurations work without an API key. To use Anthropic with Ask and [Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure), set `ANTHROPIC_API_KEY` in your shell or a local `.env` file. Run `docker compose up -d --wait` again to apply the change.
+[Ask Conduktor](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/ask) answers questions about the cluster or topic you have open. [Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure) run tasks in the background. Both use the same model connection.
+
+Console starts without an API key. To use Anthropic, set `ANTHROPIC_API_KEY` in your shell or in a `.env` file next to `docker-compose.yml`, then run `docker compose up -d --wait`.
+
+![Ask Conduktor identifies two Kafka consumer groups with lag and shows which one is catching up](https://docs.conduktor.io/images/ask-panel-answer.png)
 
 ## Manage the installation
 
