@@ -31,7 +31,7 @@ Conduktor supports all Kafka providers (Apache Kafka, MSK, Confluent, Aiven, Red
 
 You have two options for getting started:
 
-1. Quick Start with Redpanda, Schema Registry and the open-source [Kafka Data Generator](https://github.com/conduktor/kafka-data-generator)
+1. Quick Start with Redpanda, Schema Registry and the open-source [Kafka Workload Simulator](https://github.com/conduktor/kafka-workload-simulator)
 ```` shell
 # Start Conduktor in seconds, powered with Redpanda
 curl -L https://releases.conduktor.io/quick-start -o docker-compose.yml && docker compose up
@@ -44,6 +44,16 @@ curl -L https://releases.conduktor.io/console -o docker-compose.yml && docker co
 ````
 
 Once started, you can access the console at **http://localhost:8080**
+
+## Watch consumer lag build and drain
+
+Open **Consumer groups** on `local-kafka` and select `invoice-service`. The group processes one invoice per second. Every 168 seconds, checkout sends 80 requests in 42 seconds, then slows down so the group can catch up.
+
+## Fix a failed invoice
+
+1. Open [a message in `invoices.dlq`](images/invoice-dlq.png). The `error` header explains why the consumer rejected it. The other headers identify the source topic, partition and offset.
+2. In `invoices.requested`, open [**Produce**](images/invoice-correction.png) and paste the same key and JSON value. Change `"amount_cents": "1799"` to `"amount_cents": 1799` and send the record.
+3. Filter `invoices.issued` by the same key to find [the new invoice](images/invoice-issued.png). If the group has lag, the corrected request may still be queued.
 
 ## Trace one order across three topics
 
