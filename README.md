@@ -20,11 +20,23 @@
     <a href="https://conduktor.io/slack"><img src="https://img.shields.io/badge/Slack-Join%20Community-BCFE68?logo=slack" alt="Slack"></a>
 </p>
 
-Conduktor Console is a web interface for Apache Kafka. Use Docker Compose to run it with a local Kafka cluster or connect it to an existing one.
+**Turn the Kafka clusters you already run into a self-service platform for developers and AI agents.**
+
+Application teams can discover event streams across clusters, get access directly from the teams that publish them, and troubleshoot their own applications in production.
+
+Platform engineers define [ownership and policies as code](https://docs.conduktor.io/guide/use-cases/self-service). Teams can create their own topics, manage their schemas and decide which applications can consume their events.
+
+Work from your browser, automate changes through Git, or connect AI agents through [MCP](https://docs.conduktor.io/guide/conduktor-in-production/automate/mcp) with their own identities and permissions.
+
+Self-hosted. Works with Apache Kafka, Confluent Cloud, Amazon MSK, Redpanda and other Kafka-compatible platforms.
 
 ![Conduktor Console showing records in orders.created alongside suggested questions and agent tasks in Ask Conduktor](https://www.conduktor.io/assets/images/releases/december-2026-ask-console.webp)
 
 ## Get started
+
+Run [Console Community Edition](https://docs.conduktor.io/guide/conduktor-in-production/manage-licenses/console-community-edition) locally with live Kafka traffic, evolving Avro schemas and a consumer group that falls behind and catches up. No existing cluster or license key required.
+
+[Topic ownership, self-service policies and access approvals](https://docs.conduktor.io/guide/conduktor-in-production/manage-licenses/console-community-edition#what%E2%80%99s-not-included) require a paid plan.
 
 Choose one configuration and run its commands in an empty directory with Docker Compose installed. Open [http://localhost:8080](http://localhost:8080) once Console starts.
 
