@@ -6,4 +6,3 @@ platform_data/
 .vscode
 # local secrets, e.g. the Conduktor license for full-stack/
 .env
-pg14-backup/

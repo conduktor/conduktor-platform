@@ -23,6 +23,32 @@ jobs:
           persist-credentials: false
       - run: bash tests/compose.sh "${{ matrix.file }}"
 
+  windows:
+    name: Check Windows PowerShell and Compose
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Parse the install commands in Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $readme = Get-Content README.md -Raw
+          $commands = [regex]::Matches($readme, '(?s)```powershell\r?\n(.+?)\r?\n```')
+          if ($commands.Count -lt 2) { throw 'Missing PowerShell install commands' }
+          foreach ($command in $commands) {
+            [void][scriptblock]::Create($command.Groups[1].Value)
+          }
+      - name: Validate Linux container configurations on Windows
+        shell: powershell
+        run: |
+          foreach ($file in 'quick-start.yml', 'simple.yml', 'light-get-started.yaml') {
+            docker compose -f $file config --quiet
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          docker compose -f full-stack/docker-compose.yml config --no-interpolate --quiet
+
   full-stack:
     name: Validate licensed Compose without a license
     runs-on: ubuntu-latest

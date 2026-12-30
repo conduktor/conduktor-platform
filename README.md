@@ -34,8 +34,6 @@ Run Console locally with live Kafka traffic and evolving Avro schemas. Compare c
 
 Choose one configuration and run its commands in an empty directory with Docker Compose installed. Open [http://localhost:8080](http://localhost:8080) once Console starts.
 
-Already running PostgreSQL 14? [Back up your databases before upgrading](#upgrade-from-postgresql-14).
-
 ### Start with a local Kafka cluster
 
 The [Quick Start](quick-start.yml) includes Console, Redpanda, Schema Registry and [Kafka Workload Simulator](https://github.com/conduktor/kafka-workload-simulator). Console connects to `local-kafka` automatically.
@@ -44,6 +42,16 @@ The [Quick Start](quick-start.yml) includes Console, Redpanda, Schema Registry a
 curl -fsSL https://releases.conduktor.io/quick-start -o docker-compose.yml &&
   docker compose up -d --wait
 ```
+
+<details>
+<summary>Windows PowerShell</summary>
+
+```powershell
+curl.exe -fsSL https://releases.conduktor.io/quick-start -o docker-compose.yml
+if ($LASTEXITCODE -eq 0) { docker compose up -d --wait }
+```
+
+</details>
 
 Docker binds the published ports to `127.0.0.1`. Use `localhost:19092` for Kafka and `http://localhost:18081` for Schema Registry. To run a second stack, use a different directory and set `CONDUKTOR_CONSOLE_PORT`, `CONDUKTOR_KAFKA_PORT` and `CONDUKTOR_SCHEMA_REGISTRY_PORT` in its `.env` file.
 
@@ -55,6 +63,16 @@ The [Console-only configuration](simple.yml) starts Console, PostgreSQL and moni
 curl -fsSL https://releases.conduktor.io/console -o docker-compose.yml &&
   docker compose up -d --wait
 ```
+
+<details>
+<summary>Windows PowerShell</summary>
+
+```powershell
+curl.exe -fsSL https://releases.conduktor.io/console -o docker-compose.yml
+if ($LASTEXITCODE -eq 0) { docker compose up -d --wait }
+```
+
+</details>
 
 In Console, open **Settings** → **Clusters** → **Add cluster**. Use broker addresses reachable from the Console container. See [Kafka cluster configuration](https://docs.conduktor.io/guide/conduktor-in-production/admin/configure-clusters) for authentication and Schema Registry settings.
 
@@ -74,56 +92,11 @@ docker compose logs -f conduktor-console  # Follow Console logs
 docker compose down                       # Stop the stack and keep your data
 ```
 
+To keep your PostgreSQL 14 data, [dump and restore your databases](https://www.postgresql.org/docs/18/upgrading.html#UPGRADING-VIA-PGDUMPALL) into fresh PostgreSQL 18 volumes before starting Console.
+
 To delete local data and Console settings, run `docker compose down -v`.
 
 For production, see [deployment options](https://docs.conduktor.io/guide/conduktor-in-production), [Helm charts](https://github.com/conduktor/conduktor-public-charts), [SSO](https://docs.conduktor.io/guide/conduktor-in-production/admin/user-access/configure-sso) and [environment variables](https://docs.conduktor.io/guide/conduktor-in-production/deploy-artifacts/deploy-console/environment-variables).
-
-### Upgrade from PostgreSQL 14
-
-New installations use PostgreSQL 18. A PostgreSQL 14 volume needs a [dump and restore](https://www.postgresql.org/support/versioning/). Keep the old volumes and Compose file until you verify the upgrade. Never run `down -v` during the migration.
-
-<details>
-<summary>Move an existing local installation to PostgreSQL 18</summary>
-
-Use the same directory and Compose project name throughout. These commands assume the original service names and a running PostgreSQL 14 database. If you already replaced the file, restore [the PostgreSQL 14 version of your stack](https://github.com/conduktor/conduktor-platform/tree/f666fb00b1619b8e79ecf6131ad870d01c024879) and start it first.
-
-1. Stop Console and back up its database. Use a new, private directory for the dumps. For the Quick Start, also back up the SQL database. Skip the commands that mention `postgresql-2` on the other stacks.
-
-   ```sh
-   mkdir -m 700 pg14-backup &&
-     docker compose stop conduktor-console &&
-     docker compose exec -T postgresql pg_dump -U conduktor -Fc conduktor-console > pg14-backup/console.dump
-   ```
-
-   ```sh
-   docker compose exec -T postgresql-2 pg_dump -U conduktor -Fc conduktor-sql > pg14-backup/sql.dump
-   ```
-
-2. After the dumps succeed, run `docker compose down`. Save a copy of the old Compose file and replace it with the new version of the same stack. Add these volume names to `docker-compose.override.yml` next to `docker-compose.yml`. Only the Quick Start needs the second entry. Keep this override for future starts. It directs PostgreSQL 18 to fresh volumes while Kafka and Console keep their existing volumes.
-
-   ```yaml
-   volumes:
-     pg_data:
-       name: ${COMPOSE_PROJECT_NAME}_pg_data_18
-     pg_data_sql:
-       name: ${COMPOSE_PROJECT_NAME}_pg_data_sql_18
-   ```
-
-3. Start only the databases and restore each dump once. Compose loads the override automatically when you run the commands without `-f`.
-
-   ```sh
-   docker compose up -d --wait postgresql &&
-     docker compose exec -T postgresql pg_restore -U conduktor -d conduktor-console --single-transaction < pg14-backup/console.dump
-   ```
-
-   ```sh
-   docker compose up -d --wait postgresql-2 &&
-     docker compose exec -T postgresql-2 pg_restore -U conduktor -d conduktor-sql --single-transaction < pg14-backup/sql.dump
-   ```
-
-4. After all restores succeed, run `docker compose up -d --wait` and check your settings in Console. To roll back, run `docker compose down`, restore the old Compose file and remove the volume overrides you added. Then run `docker compose up -d --wait` to use the original databases. Changes made on PostgreSQL 18 stay on its volumes.
-
-</details>
 
 ## Conduktor Gateway
 

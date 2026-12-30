@@ -1,7 +1,6 @@
 # Console and monitoring for an existing Kafka cluster.
 # Open http://localhost:8080 after docker compose up -d --wait.
 # Local development only. For production, see https://docs.conduktor.io/guide/conduktor-in-production
-# Upgrading from PostgreSQL 14? See https://github.com/conduktor/conduktor-platform#upgrade-from-postgresql-14
 
 services:
   postgresql:
