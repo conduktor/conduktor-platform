@@ -68,7 +68,7 @@ services:
       - redpanda
       - start
       - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
-      - --advertise-kafka-addr internal://redpanda-0:9092,external://localhost:${CONDUKTOR_KAFKA_PORT:-19092}
+      - --advertise-kafka-addr internal://redpanda-0:9092,external://127.0.0.1:${CONDUKTOR_KAFKA_PORT:-19092}
       - --schema-registry-addr 0.0.0.0:8081
       - --rpc-addr redpanda-0:33145
       - --advertise-rpc-addr redpanda-0:33145

@@ -35,10 +35,10 @@ jobs:
         shell: powershell
         run: |
           $readme = Get-Content README.md -Raw
-          $commands = [regex]::Matches($readme, '(?s)```powershell\r?\n(.+?)\r?\n```')
-          if ($commands.Count -lt 2) { throw 'Missing PowerShell install commands' }
+          $commands = [regex]::Matches($readme, '(?m)^docker compose -f oci://conduktor/demo(?::console)? up -d --wait\r?$')
+          if (($commands.Value | Sort-Object -Unique).Count -ne 2) { throw 'Expected both OCI install commands' }
           foreach ($command in $commands) {
-            [void][scriptblock]::Create($command.Groups[1].Value)
+            [void][scriptblock]::Create($command.Value)
           }
       - name: Validate Linux container configurations on Windows
         shell: powershell

@@ -1,0 +1,64 @@
+name: Compose on Docker Hub
+
+on:
+  pull_request:
+    paths: &inputs
+      - quick-start.yml
+      - simple.yml
+      - tests/compose.sh
+      - tests/compose-oci.sh
+      - scripts/promote-compose.sh
+      - .github/workflows/compose-oci.yml
+  push:
+    branches: [main]
+    paths: *inputs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compose-oci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.8.1
+          cache-binary: false
+      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
+        with:
+          version: 1.5.0
+      - name: Test both artifacts in a disposable registry
+        run: bash tests/compose-oci.sh "$RUNNER_TEMP/layout"
+      - name: Prevent a stale run from reverting a newer release
+        if: &release github.event_name == 'push' && github.repository == 'conduktor/conduktor-platform'
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          git diff --exit-code --stat HEAD FETCH_HEAD -- quick-start.yml simple.yml \
+            tests/compose*.sh scripts/promote-compose.sh .github/workflows/compose-oci.yml
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: *release
+        with:
+          username: ${{ secrets.CONDUKTORBOT_DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.CONDUKTORBOT_DOCKER_HUB_PAT }}
+      - name: Publish the tested snapshots and update latest and console
+        if: *release
+        run: |
+          revision=$GITHUB_SHA
+          if [[ $GITHUB_RUN_ATTEMPT != 1 ]]; then revision+="-r$GITHUB_RUN_ATTEMPT"; fi
+          bash scripts/promote-compose.sh "$RUNNER_TEMP/layout" docker.io/conduktor/demo "$revision"
+      - name: Check both public commands without Docker Hub credentials
+        if: *release
+        run: |
+          docker logout
+          docker compose -f oci://conduktor/demo config --format json |
+            jq -e '.name == "conduktor-demo" and (.services | has("redpanda-0"))'
+          docker compose -f oci://conduktor/demo:console config --format json |
+            jq -e '.name == "conduktor-console-local" and (.services | has("redpanda-0") | not)'
