@@ -39,6 +39,18 @@ jobs:
             all(.services[].ports[]?; .host_ip == "127.0.0.1") and
             ([.services[].ports[]?.published] | sort == ["18080","28081","29092"]) and
             .services["conduktor-console"].environment.ANTHROPIC_API_KEY == null'
+      - name: Check the bot's effective permissions on the preview repository
+        env:
+          HUB_USER: ${{ secrets.CONDUKTORBOT_DOCKER_HUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.CONDUKTORBOT_DOCKER_HUB_PAT }}
+        run: |
+          token=$(jq -n '{identifier:env.HUB_USER,secret:env.HUB_TOKEN}' |
+            curl -fsS --json @- https://hub.docker.com/v2/auth/token |
+            jq -er .access_token)
+          echo "::add-mask::$token"
+          curl -fsS -H "Authorization: Bearer $token" \
+            https://hub.docker.com/v2/namespaces/conduktor/repositories/demo |
+            jq -e '.permissions | {read,write,admin}, (.write == true)'
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.CONDUKTORBOT_DOCKER_HUB_USERNAME }}
@@ -50,6 +62,8 @@ jobs:
 
   public-pull:
     needs: publish
+    # The preview was also published locally. Test anonymous installation independently.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
