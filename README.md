@@ -54,9 +54,11 @@ In Console, open **Settings** → **Clusters** → **Add cluster**. Use broker a
 
 ## Ask and Conduktor Agents
 
-[Ask Conduktor](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/ask) answers questions about the cluster or topic you have open. [Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure) run tasks in the background. Both use the same model connection.
+[Ask Conduktor](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/ask) answers questions about the cluster or topic you have open. [Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents) run tasks in the background.
 
-Console starts without an API key. To use Anthropic, set `ANTHROPIC_API_KEY` in your shell and rerun the command you chose above.
+You can explore Console without a model. To use Ask or Agents, [connect a model](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure#connect-a-model) from Anthropic, Amazon Bedrock or an OpenAI-compatible endpoint. Both features can use the same connection.
+
+If you use Anthropic, export `ANTHROPIC_API_KEY` in your shell and rerun the start command you chose above.
 
 ![Ask Conduktor identifies two Kafka consumer groups with lag and shows which one is catching up](https://docs.conduktor.io/images/ask-panel-answer.png)
 
