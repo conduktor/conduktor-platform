@@ -33,11 +33,14 @@ jobs:
           unset ANTHROPIC_API_KEY
           docker compose --env-file /dev/null -p conduktor-demo-preview -f quick-start.yml \
             config --resolve-image-digests > "$RUNNER_TEMP/compose.yaml"
+          # Kafka clients reconnect to the advertised host. The exposed port is IPv4-only.
+          sed -i 's|external://localhost:29092|external://127.0.0.1:29092|' "$RUNNER_TEMP/compose.yaml"
           docker compose --env-file /dev/null -f "$RUNNER_TEMP/compose.yaml" config --format json | jq -e '
             .name == "conduktor-demo-preview" and (.services | length == 6) and
             all(.services[]; .image | test("@sha256:[a-f0-9]{64}$")) and
             all(.services[].ports[]?; .host_ip == "127.0.0.1") and
             ([.services[].ports[]?.published] | sort == ["18080","28081","29092"]) and
+            any(.services["redpanda-0"].command[]; endswith("external://127.0.0.1:29092")) and
             .services["conduktor-console"].environment.ANTHROPIC_API_KEY == null'
       - name: Check the bot's effective permissions on the preview repository
         env:
@@ -62,8 +65,6 @@ jobs:
 
   public-pull:
     needs: publish
-    # The preview was also published locally. Test anonymous installation independently.
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -73,9 +74,13 @@ jobs:
           cache-binary: false
       - name: Start from Docker Hub without login or checkout
         run: |
+          docker compose -f "oci://$PREVIEW" config --format json | jq -e '
+            .name == "conduktor-demo-preview" and
+            any(.services["redpanda-0"].command[]; endswith("external://127.0.0.1:29092"))'
           docker compose -f "oci://$PREVIEW" up -d --wait --wait-timeout 180
-          curl -fsS http://localhost:18080/api/health/ready
-          curl -fsS http://localhost:28081/subjects
+          curl -fsS http://127.0.0.1:18080/api/health/ready
+          curl -fsS --retry 8 --retry-delay 2 --retry-all-errors \
+            http://127.0.0.1:28081/subjects/payments.transactions-value/versions | jq -e 'length >= 3'
           docker compose -p conduktor-demo-preview ps
       - name: Remove the isolated test stack
         if: always()
