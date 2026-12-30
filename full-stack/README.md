@@ -38,7 +38,12 @@ cp .env.example .env    # then set CONDUKTOR_LICENSE in .env
 docker compose up -d --wait
 ```
 
-[Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure) are enabled in Console. To run them, also set `ANTHROPIC_API_KEY` in `.env`. Without it the stack starts normally, but agent runs fail. Ask, the in-app assistant (Preview), is enabled too and uses the same key.
+The stack starts without a model key. To use Ask Conduktor or Conduktor Agents, [connect a model](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure#connect-a-model).
+
+- For Anthropic, set `ANTHROPIC_API_KEY` in `.env`.
+- For Amazon Bedrock or an OpenAI-compatible endpoint, replace the `CDK_MODELS_0_*` settings under `conduktor-console` in `docker-compose.yml`.
+
+Rerun the start command to apply your changes.
 
 Stop with `docker compose down`, or `docker compose down -v` to also delete all data.
 
