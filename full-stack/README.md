@@ -28,6 +28,8 @@ From the host, Kafka is at `localhost:19092` with the same client configs.
 
 ## Start
 
+The published ports bind to `127.0.0.1`.
+
 A Conduktor license is required. It is read from `full-stack/.env`, which is git-ignored. Do not put the license in `docker-compose.yml`.
 
 ```shell

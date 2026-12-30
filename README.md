@@ -43,7 +43,17 @@ curl -fsSL https://releases.conduktor.io/quick-start -o docker-compose.yml &&
   docker compose up -d --wait
 ```
 
-For clients running on your host, use `localhost:19092` for Kafka and `http://localhost:18081` for Schema Registry.
+<details>
+<summary>Windows PowerShell</summary>
+
+```powershell
+curl.exe -fsSL https://releases.conduktor.io/quick-start -o docker-compose.yml
+if ($LASTEXITCODE -eq 0) { docker compose up -d --wait }
+```
+
+</details>
+
+Docker binds the published ports to `127.0.0.1`. Use `localhost:19092` for Kafka and `http://localhost:18081` for Schema Registry. To run a second stack, use a different directory and set `CONDUKTOR_CONSOLE_PORT`, `CONDUKTOR_KAFKA_PORT` and `CONDUKTOR_SCHEMA_REGISTRY_PORT` in its `.env` file.
 
 ### Connect your own Kafka cluster
 
@@ -53,6 +63,16 @@ The [Console-only configuration](simple.yml) starts Console, PostgreSQL and moni
 curl -fsSL https://releases.conduktor.io/console -o docker-compose.yml &&
   docker compose up -d --wait
 ```
+
+<details>
+<summary>Windows PowerShell</summary>
+
+```powershell
+curl.exe -fsSL https://releases.conduktor.io/console -o docker-compose.yml
+if ($LASTEXITCODE -eq 0) { docker compose up -d --wait }
+```
+
+</details>
 
 In Console, open **Settings** → **Clusters** → **Add cluster**. Use broker addresses reachable from the Console container. See [Kafka cluster configuration](https://docs.conduktor.io/guide/conduktor-in-production/admin/configure-clusters) for authentication and Schema Registry settings.
 
@@ -71,6 +91,8 @@ docker compose ps                         # Check service status
 docker compose logs -f conduktor-console  # Follow Console logs
 docker compose down                       # Stop the stack and keep your data
 ```
+
+To keep your PostgreSQL 14 data, [dump and restore your databases](https://www.postgresql.org/docs/18/upgrading.html#UPGRADING-VIA-PGDUMPALL) into fresh PostgreSQL 18 volumes before starting Console.
 
 To delete local data and Console settings, run `docker compose down -v`.
 
