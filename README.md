@@ -30,7 +30,7 @@ Self-hosted. Works with Apache Kafka, Confluent Cloud, Amazon MSK, Redpanda and 
 
 ## Get started
 
-Run Console locally with live Kafka traffic, evolving Avro schemas and a consumer group that falls behind and catches up. No existing Kafka cluster required.
+Run Console locally with live Kafka traffic and evolving Avro schemas. Compare consumer lag across groups, inspect a hot partition or find duplicate records. No existing Kafka cluster required.
 
 Choose one configuration and run its commands in an empty directory with Docker Compose installed. Open [http://localhost:8080](http://localhost:8080) once Console starts.
 
