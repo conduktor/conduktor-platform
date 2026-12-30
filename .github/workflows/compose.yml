@@ -1,0 +1,39 @@
+name: Docker Compose
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Start and restart ${{ matrix.file }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [quick-start.yml, simple.yml, light-get-started.yaml]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash tests/compose.sh "${{ matrix.file }}"
+
+  full-stack:
+    name: Validate licensed Compose without a license
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the full stack without injecting credentials
+        run: |
+          docker compose -f full-stack/docker-compose.yml config --no-interpolate --format json |
+            jq -e 'all(.services[].ports[]?; .host_ip == "127.0.0.1") and
+              .services.postgresql.image == "postgres:18" and
+              any(.services.postgresql.volumes[]; .target == "/var/lib/postgresql")'
