@@ -14,8 +14,8 @@ compose() { docker compose --env-file /dev/null -p "$project" -f "$file" "$@"; }
 broker() { compose exec -T redpanda-0 rpk "$@"; }
 cleanup() {
   if [[ $? != 0 ]]; then
-    compose ps -a
-    compose logs --tail 40
+    compose ps -a || true
+    compose logs --tail 40 || true
   fi
   compose down --volumes --timeout 10
 }
@@ -55,7 +55,11 @@ for run in first restart; do
   else
     [[ "$ids" == "$initial_ids" ]]
   fi
-  if compose logs "${databases[@]}" | grep -F 'FATAL:'; then exit 1; fi
+  # A probe can reach the server before it has finished crash recovery.
+  compose logs --no-color "${databases[@]}" | awk '
+    /FATAL:/ && !/FATAL:[[:space:]]+the database system is starting up[[:space:]]*$/ { print; failed=1 }
+    END { exit failed }
+  '
   if [[ "$file" != simple.yml ]]; then
     curl -fsS --max-time 5 "http://$(compose port redpanda-0 8081)/subjects" >/dev/null
     compose exec -T conduktor-console curl -fsS http://redpanda-0:8081/subjects >/dev/null
