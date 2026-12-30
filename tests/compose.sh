@@ -9,8 +9,12 @@ case "$file" in
   light-get-started.yaml|simple.yml) databases=(postgresql) ;;
   *) exit 2 ;;
 esac
-project="smoke-$$-$RANDOM"
-compose() { docker compose --env-file /dev/null -p "$project" -f "$file" "$@"; }
+args=(-p "smoke-$$-$RANDOM" -f "$file")
+if [[ $# == 2 ]]; then
+  [[ $2 == oci://127.0.0.1:* ]] || exit 2
+  args=(-f "$2")
+fi
+compose() { docker compose --env-file /dev/null "${args[@]}" "$@"; }
 broker() { compose exec -T redpanda-0 rpk "$@"; }
 cleanup() {
   if [[ $? != 0 ]]; then
@@ -19,15 +23,21 @@ cleanup() {
   fi
   compose down --volumes --timeout 10
 }
-trap cleanup EXIT
 
-compose config --format json | jq -e '
+# Published configurations carry explicit volume and network names. Never adopt
+# or tear down a pre-existing installation when running this smoke test locally.
+model=$(compose config --format json)
+existing=$(docker volume ls -q && docker network ls --format '{{.Name}}')
+jq -e --arg existing "$existing" '
+  ($existing | split("\n")) as $used |
+  all((.volumes[], .networks[]); .name as $name | $used | index($name) == null) and
   all(.services[]; .container_name == null) and
   all(.services[].ports[]?; .host_ip == "127.0.0.1") and
   ([.services[].ports[]?.target] | sort) ==
     (if .services["redpanda-0"] then [8080,8081,19092] else [8080] end) and
   .services["conduktor-console"].environment["CDK_MONITORING_CALLBACK-URL"]
-    == "http://conduktor-console:8080/monitoring/api/"'
+    == "http://conduktor-console:8080/monitoring/api/"' <<< "$model"
+trap cleanup EXIT
 
 database_ids() {
   for db in "${databases[@]}"; do
@@ -61,6 +71,9 @@ for run in first restart; do
     END { exit failed }
   '
   if [[ "$file" != simple.yml ]]; then
+    broker cluster info -X brokers=127.0.0.1:19092 --format json |
+      jq -e --arg address "$(compose port redpanda-0 19092)" '
+        any(.brokers[]; "\(.host):\(.port)" == $address)'
     curl -fsS --max-time 5 "http://$(compose port redpanda-0 8081)/subjects" >/dev/null
     compose exec -T conduktor-console curl -fsS http://redpanda-0:8081/subjects >/dev/null
     if [[ $run == first ]]; then

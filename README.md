@@ -32,47 +32,23 @@ Self-hosted. Works with Apache Kafka, Confluent Cloud, Amazon MSK, Redpanda and 
 
 Run Console locally with live Kafka traffic and evolving Avro schemas. Compare consumer lag across groups, inspect a hot partition or find duplicate records. No existing Kafka cluster required.
 
-Choose one configuration and run its commands in an empty directory with Docker Compose installed. Open [http://localhost:8080](http://localhost:8080) once Console starts.
+Choose one of the commands below, then open [Console at localhost:8080](http://localhost:8080). Docker Compose pulls the configuration from [Docker Hub](https://hub.docker.com/r/conduktor/demo/tags).
 
 ### Start with a local Kafka cluster
 
-The [Quick Start](quick-start.yml) includes Console, Redpanda, Schema Registry and [Kafka Workload Simulator](https://github.com/conduktor/kafka-workload-simulator). Console connects to `local-kafka` automatically.
-
 ```sh
-curl -fsSL https://releases.conduktor.io/quick-start -o docker-compose.yml &&
-  docker compose up -d --wait
+docker compose -f oci://conduktor/demo up -d --wait
 ```
 
-<details>
-<summary>Windows PowerShell</summary>
-
-```powershell
-curl.exe -fsSL https://releases.conduktor.io/quick-start -o docker-compose.yml
-if ($LASTEXITCODE -eq 0) { docker compose up -d --wait }
-```
-
-</details>
-
-Docker binds the published ports to `127.0.0.1`. Use `localhost:19092` for Kafka and `http://localhost:18081` for Schema Registry. To run a second stack, use a different directory and set `CONDUKTOR_CONSOLE_PORT`, `CONDUKTOR_KAFKA_PORT` and `CONDUKTOR_SCHEMA_REGISTRY_PORT` in its `.env` file.
+The [Quick Start](quick-start.yml) connects Console to Redpanda and its built-in Schema Registry. [Kafka Workload Simulator](https://github.com/conduktor/kafka-workload-simulator) generates traffic on the `local-kafka` cluster. Connect Kafka clients on your machine to `127.0.0.1:19092` and Schema Registry to `http://127.0.0.1:18081`.
 
 ### Connect your own Kafka cluster
 
-The [Console-only configuration](simple.yml) starts Console, PostgreSQL and monitoring. To switch from the Quick Start, run `docker compose down` in its directory to free port 8080. Use a separate directory for this configuration.
+The [Console-only configuration](simple.yml) starts Console, PostgreSQL and monitoring. If the demo is running, stop it first with `docker compose -f oci://conduktor/demo down` to free port 8080.
 
 ```sh
-curl -fsSL https://releases.conduktor.io/console -o docker-compose.yml &&
-  docker compose up -d --wait
+docker compose -f oci://conduktor/demo:console up -d --wait
 ```
-
-<details>
-<summary>Windows PowerShell</summary>
-
-```powershell
-curl.exe -fsSL https://releases.conduktor.io/console -o docker-compose.yml
-if ($LASTEXITCODE -eq 0) { docker compose up -d --wait }
-```
-
-</details>
 
 In Console, open **Settings** → **Clusters** → **Add cluster**. Use broker addresses reachable from the Console container. See [Kafka cluster configuration](https://docs.conduktor.io/guide/conduktor-in-production/admin/configure-clusters) for authentication and Schema Registry settings.
 
@@ -80,21 +56,32 @@ In Console, open **Settings** → **Clusters** → **Add cluster**. Use broker a
 
 [Ask Conduktor](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/ask) answers questions about the cluster or topic you have open. [Conduktor Agents](https://docs.conduktor.io/guide/conduktor-in-production/automate/agents/configure) run tasks in the background. Both use the same model connection.
 
-Console starts without an API key. To use Anthropic, set `ANTHROPIC_API_KEY` in your shell or in a `.env` file next to `docker-compose.yml`, then run `docker compose up -d --wait`.
+Console starts without an API key. To use Anthropic, set `ANTHROPIC_API_KEY` in your shell and rerun the command you chose above.
 
 ![Ask Conduktor identifies two Kafka consumer groups with lag and shows which one is catching up](https://docs.conduktor.io/images/ask-panel-answer.png)
 
 ## Manage the installation
 
+Run the same start command again to apply updates. Compose reuses the project and its volumes. For the Console-only setup, replace `conduktor/demo` with `conduktor/demo:console` in these commands.
+
 ```sh
-docker compose ps                         # Check service status
-docker compose logs -f conduktor-console  # Follow Console logs
-docker compose down                       # Stop the stack and keep your data
+docker compose -f oci://conduktor/demo ps
+docker compose -f oci://conduktor/demo logs -f conduktor-console
+docker compose -f oci://conduktor/demo down
 ```
+
+`down` keeps your data. Add `-v` only if you want to delete the local data and Console settings.
+
+<details>
+<summary>Customize ports or use a Compose file</summary>
+
+If your version of Compose doesn't support `oci://` or you need different ports, save the [demo](https://releases.conduktor.io/quick-start) or [Console-only](https://releases.conduktor.io/console) file as `compose.yaml` in an empty directory. You can set `CONDUKTOR_CONSOLE_PORT` in a `.env` file there. The demo also reads `CONDUKTOR_KAFKA_PORT` and `CONDUKTOR_SCHEMA_REGISTRY_PORT`.
+
+Run `docker compose up -d --wait` and `docker compose down` from that directory. If you already installed from a file, keep using that directory to reuse its volumes. The Docker Hub commands create separate projects.
 
 To keep your PostgreSQL 14 data, [dump and restore your databases](https://www.postgresql.org/docs/18/upgrading.html#UPGRADING-VIA-PGDUMPALL) into fresh PostgreSQL 18 volumes before starting Console.
 
-To delete local data and Console settings, run `docker compose down -v`.
+</details>
 
 For production, see [deployment options](https://docs.conduktor.io/guide/conduktor-in-production), [Helm charts](https://github.com/conduktor/conduktor-public-charts), [SSO](https://docs.conduktor.io/guide/conduktor-in-production/admin/user-access/configure-sso) and [environment variables](https://docs.conduktor.io/guide/conduktor-in-production/deploy-artifacts/deploy-console/environment-variables).
 
